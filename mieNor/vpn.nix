@@ -87,6 +87,7 @@ in
 
   services.mihomo = {
     enable = true;
+    package = pkgs.unstable.mihomo;
     tunMode = true;
     configFile = mihomoConfigFile;
   };
