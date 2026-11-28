@@ -3,6 +3,7 @@ let
   proxyHostIp = "10.8.1.3";
   proxyHost = "proxy-host.internal";
   awgConfigFile = "/etc/secrets/dmnt.conf";
+  mihomoConfigFile = "/etc/secrets/mihomo/config.yaml";
   awgPath = [
     pkgs.unstable.amneziawg-tools
     pkgs.unstable.amneziawg-go
@@ -19,8 +20,14 @@ in
 
   systemd.services.awg-dmnt = {
     description = "AmneziaWG tunnel (userspace) - dmnt";
-    after = [ "network-online.target" ];
-    requires = [ "network-online.target" ];
+    after = [
+      "network-online.target"
+      "mihomo.service"
+    ];
+    requires = [
+      "network-online.target"
+      "mihomo.service"
+    ];
     wantedBy = [ "multi-user.target" ];
     path = awgPath;
     serviceConfig = {
@@ -76,5 +83,11 @@ in
       OnUnitActiveSec = "1min";
       AccuracySec = "5s";
     };
+  };
+
+  services.mihomo = {
+    enable = true;
+    tunMode = true;
+    configFile = mihomoConfigFile;
   };
 }
