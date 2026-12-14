@@ -29,16 +29,18 @@
 
   systemd.services.weechat-egress =
     let
-      after = [ "network-online.target" ];
-      before = [ "user@${toString config.users.users.servant.uid}.service" ];
+      after = [
+        "network-online.target"
+        "mihomo.service"
+        "awg-dmnt.service"
+      ];
     in
     {
       description = "Route IRC connections through direct interface";
       wantedBy = [ "multi-user.target" ];
-      wants = after;
+      partOf = after;
+      requires = after;
       after = after;
-      before = before;
-      requiredBy = before;
 
       path = [ pkgs.iproute2 ];
       serviceConfig = {
@@ -47,19 +49,18 @@
       };
 
       script = ''
-        ensure_rule() {
-          local output
-          if ! output=$(LC_ALL=C ip rule add "$@" 2>&1); then
-            if [[ "$output" != "RTNETLINK answers: File exists" ]]; then
-              echo "$output" >&2
-              return 1
-            fi
-          fi
-        }
-
         for port in 6667 6697; do
-          ensure_rule pref 370 ipproto tcp dport "$port" lookup main
-          ensure_rule pref 390 ipproto tcp dport "$port" unreachable
+          ip rule delete ipproto tcp dport "$port" unreachable protocol 37 || true
+          ip rule add ipproto tcp dport "$port" unreachable protocol 37
+          ip rule delete ipproto tcp dport "$port" lookup main protocol 37 || true
+          ip rule add ipproto tcp dport "$port" lookup main protocol 37
+        done
+      '';
+
+      preStop = ''
+        for port in 6667 6697; do
+          ip rule delete ipproto tcp dport "$port" unreachable protocol 37 || true
+          ip rule delete ipproto tcp dport "$port" lookup main protocol 37 || true
         done
       '';
     };
